@@ -45,9 +45,11 @@ subsection whose first sentence reads `<n> findings; auto-applied:
 
 ### Requirement: Apply runs in a subagent with an advisor relay
 `/phaser:apply` SHALL record the base commit (`git rev-parse HEAD`) unless
-the status line already carries one, then dispatch the `implementer`
+the status line, or the phase's `**Apply notes:**` line, already carries
+one, run the test-writer step defined by the spec-test-writer capability,
+then dispatch the `implementer`
 subagent (model sonnet) with identifiers only (change id, plan file path,
-phase number, base SHA). The implementer SHALL work the task list via the
+phase number, base SHA, test gate path). The implementer SHALL work the task list via the
 `openspec` CLI and return `DONE` or `BLOCKED`. When a task is ambiguous,
 self-contradictory, or collides with the codebase, the implementer SHALL
 first look for the answer in the change's other artifacts (proposal, design,
@@ -57,12 +59,16 @@ artifact answers the question or the artifacts contradict each other. On
 `BLOCKED`, the main session SHALL dispatch `spec-advisor`; on `RESOLVED` it
 SHALL resume the same implementer with the resolution; on `ESCALATE` it
 SHALL put the decision to the user via the decision protocol and then resume
-the same implementer with the choice. On `DONE` it SHALL report every
-`DEVIATIONS` line to the user, record them in the phase section of the plan
-file as an `**Apply notes:**` line, apply every item the advisor listed under
-`SPEC UPDATES NEEDED` to the OpenSpec artifacts, then set the status line to
-`Implemented (<id>, base <sha>)`. The `**Apply notes:**` line SHALL sit
-directly after the phase's `**Defined:**` line, replacing any earlier one.
+the same implementer with the choice. On `DONE` it SHALL run the green gate
+when the change has a test command, report every `DEVIATIONS` line to the
+user, record `**Apply notes:** <YYYY-MM-DD>; base <sha>; tests: <tests>;
+green gate: <result>; deviations: <none | <n> — <lines>>` in the phase
+section of the plan file, and apply every item the advisor listed under
+`SPEC UPDATES NEEDED` to the OpenSpec artifacts. It SHALL then set the
+status line to `Implemented (<id>, base <sha>)` unless the green gate is
+`red` or the user chose to stop on a `not run` gate, in which case the status line SHALL stay as it was and apply SHALL
+not chain. The `**Apply notes:**` line SHALL sit directly after the phase's
+`**Defined:**` line, replacing any earlier one.
 
 #### Scenario: Blocked round-trip
 - **WHEN** the implementer returns BLOCKED on task 3
@@ -92,6 +98,10 @@ directly after the phase's `**Defined:**` line, replacing any earlier one.
 - **WHEN** every task was executed exactly as its text reads
 - **THEN** `DEVIATIONS` reads `none` and the `**Apply notes:**` line records "deviations: none"
 
+#### Scenario: Apply notes fields
+- **WHEN** apply finishes on a change with no test command and no deviations
+- **THEN** the `**Apply notes:**` line reads `<date>; base <sha>; tests: skipped (no test command); green gate: skipped; deviations: none`
+
 ### Requirement: Review runs its cold read in a subagent
 `/phaser:review` SHALL dispatch the `reviewer` subagent (model opus) with
 identifiers only (change id, plan file path, phase number, base SHA). The
@@ -116,12 +126,17 @@ or an auto-applied remedy addressed the finding that named it. An `[auto]`
 remedy that cannot be applied as written SHALL be left unapplied, marked "not
 auto-applied", and walked like any other finding. If no `not-met` criterion
 remains the verdict becomes yes (or yes-with-deferred when anything was
-deferred); otherwise it stays no. It SHALL set the status line to `Reviewed
+deferred); otherwise it stays no. When the change has a test command,
+review SHALL then run the green gate; a `red` result SHALL make the verdict
+`no` whatever else was judged, with each failing test listed as a must-fix
+item; a `not run` result SHALL be put to the user, who either stops
+(status stays Implemented, no Review notes line, no hand-off) or proceeds
+with the verdict unchanged; `skipped` leaves the verdict unchanged. It SHALL set the status line to `Reviewed
 (<id>, base <sha>)` only for a yes or yes-with-deferred verdict, leaving it at
 Implemented for a no verdict. On a yes or yes-with-deferred verdict it SHALL
 also record `**Review notes:** <YYYY-MM-DD>; verdict: <verdict>; deferred:
 <list|none>; criteria: met <nums|none>; unverifiable <nums|none>;
-auto-applied: <n|none>` after the `**Apply notes:**` line (or after
+auto-applied: <n|none>; green gate: <pass|not run — <reason> (accepted)|skipped>` after the `**Apply notes:**` line (or after
 `**Defined:**` when there is none), replacing any earlier Review notes line.
 
 #### Scenario: Verdict no
@@ -180,19 +195,23 @@ auto-applied: <n|none>` after the `**Apply notes:**` line (or after
 - **WHEN** an `[auto]` finding names behavioral criterion 2, marked `not-met`, and its remedy applies cleanly
 - **THEN** review reports it as an information point, re-judges criterion 2 as met, and the verdict becomes yes with no picker
 
+#### Scenario: Red gate forces no
+- **WHEN** every criterion is met but the green gate run after the fixes reads `red`
+- **THEN** the verdict is `no`, the failing tests are listed as must-fix items, the status stays Implemented, and no Review notes line is written
+
 ### Requirement: Subagent isolation
 Every subagent prompt SHALL contain only identifiers (change id, plan file
-path, phase number, base SHA) and SHALL NOT contain the main session's own
+path, phase number, base SHA, test gate path) and SHALL NOT contain the main session's own
 reading of the spec, code or diff. Subagents SHALL read everything they need
 from disk.
 
 #### Scenario: Prompt content
-- **WHEN** any of the three subagents is dispatched
+- **WHEN** any subagent is dispatched
 - **THEN** its prompt is under 20 lines and quotes no artifact or code
 
 #### Scenario: Namespaced agent type
 - **WHEN** a command dispatches a subagent
-- **THEN** `subagent_type` is the plugin-namespaced name (`phaser:scrutinizer`, `phaser:implementer`, `phaser:reviewer`, `phaser:spec-advisor`)
+- **THEN** `subagent_type` is the plugin-namespaced name (`phaser:scrutinizer`, `phaser:test-writer`, `phaser:implementer`, `phaser:reviewer`, `phaser:spec-advisor`)
 
 ### Requirement: Single plan-file writer
 Only the main session SHALL edit files under `docs/phases/`; subagent
@@ -206,10 +225,14 @@ definitions SHALL state that they never write there.
 Each subagent SHALL end its reply with the block defined for it in design.md
 (scrutinizer: `FINDINGS`/`SPEC CLAIMS VERIFIED`; implementer:
 `VERDICT`/`TASKS`/`BLOCKED ON`/`DEVIATIONS`; reviewer:
-`VERIFY`/`FINDINGS`/`CRITERIA`/`VERDICT`), with findings numbered so the main
+`VERIFY`/`FINDINGS`/`CRITERIA`/`VERDICT`; test writer: `TEST
+COMMAND`/`FILES`/`MAP`/`RED CHECK`/`BASELINE FAILURES`/`UNTESTABLE`), with
+findings and untestable items numbered so the main
 session can walk them without parsing anything else. Each `DEVIATIONS` line
 SHALL name the task, what was done, and its source (an artifact and section,
-the advisor, or the user). Each `CRITERIA` line SHALL carry the criterion's
+the advisor, or the user); a line recording a `harness` edit to a
+writer-authored test MAY instead give as its source the code the edit adapts
+to. Each `CRITERIA` line SHALL carry the criterion's
 number in plan-file order, one of `met`, `not-met` or `unverifiable`, and a
 one-line reason. A reviewer or scrutinizer finding MAY carry an `[auto]` tag
 directly after its severity or kind tag, and SHALL carry it only when all of
@@ -263,6 +286,10 @@ recommended SHALL be the one that corrects the artifact.
 #### Scenario: Doc sync is always auto
 - **WHEN** the scrutinizer finds design.md names a file that does not exist, and the recommended option rewords design.md
 - **THEN** the finding reads `[Question] [auto]` or `[Decision] [auto]` with an `Auto because:` line
+
+#### Scenario: Test writer block
+- **WHEN** the test writer returns
+- **THEN** its reply ends with the `TEST COMMAND`/`FILES`/`MAP`/`RED CHECK`/`BASELINE FAILURES`/`UNTESTABLE` block, with untestable items numbered
 
 ### Requirement: No fresh-context machinery
 No command SHALL contain a fresh-context check or an instruction to run

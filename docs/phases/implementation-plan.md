@@ -774,3 +774,126 @@ the phase is Complete and the log has no section for it, and otherwise get
 `## [<scope> ]Phase N (from CLAUDE.md) — <title>` appended at the end of the
 log; that phase matching mirrors archive's scope prefix; and that the guard
 stays as is, with no check for a gitignored CLAUDE.md.
+
+## Phase 9: Spec test writer step
+
+**Status:** Complete (2026-12-16, change add-test-writer)
+**Defined:** 2026-12-15
+**Apply notes:** 2026-12-16; deviations: none
+**Review notes:** 2026-12-16; verdict: yes-with-deferred; deferred: none (criteria 6-8 are user-run fixture tests); criteria: met 1,2,3,4,5; unverifiable 6,7,8; auto-applied: 2
+
+### Goal
+Before implementation starts, a cold subagent writes tests from the
+scrutinized spec, so a phase's behaviour is checked by tests the implementer
+did not write, and a phase cannot advance with those tests failing. The step
+tests observable behaviour only, so a later move to outcome-only specs can
+build on it unchanged.
+
+### Requirements
+- New `test-writer` subagent, dispatched by `/phaser:apply` after the
+  preflight and before the implementer. It receives identifiers only and
+  reads the plan file, the OpenSpec change and the code from disk.
+- It writes one test per OpenSpec scenario and per behavioural acceptance
+  criterion, through public interfaces only: user-visible behaviour,
+  external contracts, edge cases the spec states, and stated invariants.
+- It returns a map of each test to the scenario or criterion it covers, and
+  a list of scenarios it could not test with the reason. `/phaser:apply`
+  walks the untestable ones with the user via the decision protocol before
+  the implementer is dispatched.
+- Red check: before implementation the writer runs the test command and
+  reports each new test as failing for the right reason, failing on a
+  harness error, already passing, or not run.
+- Assertion ownership: the implementer may fix harness mechanics (imports,
+  fixtures, setup) in the writer's tests, but any changed assertion is a
+  `DEVIATIONS` line. The writer's test files are snapshotted at hand-off and
+  the reviewer diffs them against the snapshot, reporting any assertion
+  change the implementer did not declare.
+- Green gate: `/phaser:apply` runs the test command after the implementer
+  returns `DONE`, and `/phaser:review` re-runs it after its fixes. A red
+  suite leaves the status line where it was, and the step says why.
+- Conditional: `/phaser:propose` records the project's test command in the
+  change. With none recorded, the test-writer step and the green gate are
+  skipped and the skip is recorded on the `**Apply notes:**` line.
+- README describes the step; version bump to 0.5.9.
+
+### Out of scope
+- Outcome-only propose: no change to how propose pins paths and names, or
+  to the implementer's no-improvise rule (parked in `brainstorm.md`).
+- Any new status line value or `/phaser:*` command; `/phaser:stun`'s
+  dispatch table is unchanged.
+- Setting up a test framework in a project that has none.
+- A second cold review of review fixes; the green gate is their only check.
+- Reviewer checks for scenario coverage or for code that special-cases a
+  test.
+- Tests of internals, performance, load or visuals by the test writer.
+
+### Dependencies
+- Phase 1 (subagent steps, `--stun` chaining) and Phase 2 (`DEVIATIONS`,
+  `**Apply notes:**` line), which this phase extends.
+- A fixture repo with a real, runnable test suite and OpenSpec initialised,
+  for the user-run acceptance tests. This repo has no suite.
+
+### Acceptance criteria
+- [x] `test -f agents/test-writer.md && echo ok` prints `ok`.
+- [x] `grep -c "phaser:test-writer" commands/apply.md` returns 1 or more.
+- [x] `grep -ci "test command" commands/propose.md` returns 1 or more.
+- [x] `grep -c "test-writer" README.md` returns 1 or more.
+- [x] `.claude-plugin/plugin.json` reads `0.5.9`.
+- [x] Fixture test G, happy path (user-run). In the fixture repo on 0.5.9,
+      run a phase whose change records a test command through
+      `/phaser:stun`. Pass when the test writer is dispatched before the
+      implementer, its block carries the test-to-scenario map, the red check
+      shows the new tests failing before implementation, the suite is green
+      after, and the phase reaches Complete.
+- [x] Fixture test H, skip path (user-run). Run a phase whose change records
+      no test command. Pass when no test writer is dispatched and the
+      `**Apply notes:**` line records the skip.
+- [ ] Fixture test I, tamper path (user-run). Run a phase in which the
+      implementer changes an assertion in a writer-authored test. Pass when
+      the change appears as a `DEVIATIONS` line or, if undeclared, as a
+      reviewer finding naming the test file.
+
+### Constraints / early decisions
+- The step lives inside `/phaser:apply`; it is not a seventh step.
+- The test writer runs cold, like the scrutinizer and reviewer.
+- The user's control point is the scenario list, not the test code: the
+  writer may not invent behaviour the spec does not state, and a silent
+  spec is a finding.
+
+### Key code touchpoints
+- `commands/apply.md` (preflight, dispatch, Apply notes), `agents/implementer.md`
+  (Work, Block and DEVIATIONS rules), `commands/propose.md` (Step 2 testing
+  approach, Step 3 task rules), `agents/reviewer.md` and `commands/review.md`
+  (Read, Step 4 verdict).
+- Invariant: `commands/stun.md` and `commands/archive.md` need no changes.
+- Invariant: nothing in the plugin commits; the snapshot must not rely on a
+  commit.
+
+### Companion docs
+- `README.md` (workflow table, layout tree, plan-file notes paragraph).
+- `docs/phase-log.md` entry at archive.
+
+### Scrutiny notes (2026-12-16)
+12 findings; auto-applied: 5. I applied five no-downside fixes: the
+writer's `FILES` list (and so the snapshot) includes fixtures; the red check
+gained the per-test `not run` class the phase requires; a task now adds the
+red-gate stop to the README's stun paragraph; task 7.1 checks HEAD against
+the Base SHA in the implementer's prompt; and the delta now modifies "Fixed
+return blocks" to name the test-writer block and let a `harness` deviation
+cite the code it adapts to. The user resolved seven: the test writer reads
+proposal.md and all of design.md but never tasks.md; the implementer passes
+a writer test only through code its tasks describe and otherwise blocks
+(the spec-advisor is told the tests exist, so `agents/spec-advisor.md` is
+now also edited); declared edits to writer files accumulate in a
+`## Declared edits` section of `test-snapshot.md`, which the reviewer
+checks instead of the Apply notes line; a `not run` at the red check or
+either gate is put to the user (stop or proceed, recorded) instead of
+passing silently; the writer creates new test files only; an untestable
+item's behaviour option names the spec delta and requirement it is written
+under, and unreachable items offer only "Accept untested" and "Stop"; and
+apply passes the absolute path of `reference/test-gate.md` to the test
+writer and implementer as a `Test gate:` prompt line. One spec claim failed
+verification (design decision 5 said agents already read shared references
+through the plugin root; only commands do) and was corrected by that last
+resolution. No phase requirement, scope item or acceptance criterion
+changed.
