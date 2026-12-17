@@ -31,6 +31,9 @@ ask the user anything — return findings and stop.
    changes) plus untracked files. If no base was given, fall back to
    `git diff HEAD` plus untracked files. Read surrounding code where needed
    to judge changes in context.
+4. If `openspec/changes/<id>/test-snapshot.md` exists, the test
+   writer's files at hand-off: for each listed path, run
+   `git cat-file -e <sha>`, then `git cat-file -p <sha> | diff - <path>`.
 
 ## Examine
 
@@ -59,6 +62,19 @@ Conduct a senior-developer-level review and build a written findings list.
 - If the phase lists "Key code touchpoints" with invariants (e.g. "X requires
   no changes"), confirm the diff honors them — invariant-protected areas must
   not be touched unless the spec explicitly says so.
+- Writer-authored tests. For each file in `test-snapshot.md`, compare
+  its diff from the snapshot with the lines under the snapshot's
+  `## Declared edits` that name that path. An undeclared
+  change that alters an assertion (an expected value, a matcher, what a
+  test checks, or a skipped or deleted test), or a change declared
+  `harness` that does so, is a blocker naming the file; an undeclared
+  harness-only change is a should-fix. An assertion finding's recommended
+  remedy restores the snapshot's assertion; a harness-only finding's
+  recommended remedy is to declare the edit on the next `/phaser:apply`,
+  with restoring the snapshot's harness as the alternative. A SHA that
+  `git cat-file -e` cannot find is a
+  should-fix naming the file, recommending the user check that test by
+  hand. Never tag any of these `[auto]`.
 - Root CLAUDE.md growth. If the diff adds anything to root CLAUDE.md
   (including creating it) other than an index line or a rule
   that breaks things when ignored, report a should-fix finding tagged

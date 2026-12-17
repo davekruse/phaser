@@ -89,6 +89,16 @@ addressed the finding that named it. If no `not-met` criterion remains, the
 verdict becomes `yes` (or `yes-with-deferred` if anything was deferred);
 otherwise it stays `no`. Say which criteria were re-judged.
 
+**Green gate.** Read `${CLAUDE_PLUGIN_ROOT}/reference/test-gate.md`, then
+only the `## Test command` section of `openspec/changes/<id>/design.md`.
+When the change has a test command, run the green gate now, after every
+fix from Step 3, and report its result. A `red` result makes the verdict
+`no` whatever else was judged, and each failing test is a must-fix item.
+On `not run`, put it to the user as `test-gate.md` says: "Proceed"
+leaves the verdict unchanged; "Stop" leaves the status at Implemented
+with no Review notes line and no hand-off. `skipped` does not change
+the verdict.
+
 - `yes` or `yes-with-deferred` — update the phase status line to
   `**Status:** Reviewed (<change id>, base <sha>)` (carry the base forward so
   a follow-up apply/review pass still covers the whole phase) and insert or
@@ -96,7 +106,7 @@ otherwise it stays `no`. Say which criteria were re-judged.
   `**Defined:**` if there is none), a `**Review notes:**` line:
   `**Review notes:** <YYYY-MM-DD>; verdict: <yes|yes-with-deferred>; deferred:
   <list|none>; criteria: met <nums|none>;
-  unverifiable <nums|none>; auto-applied: <n|none>`. Copy the numbers from
+  unverifiable <nums|none>; auto-applied: <n|none>; green gate: <pass|not run — <reason> (accepted)|skipped>`. Copy the numbers from
   the subagent's `CRITERIA:` section, adjusted by the re-judge above;
   `auto-applied` is the count of `[auto]` findings you applied in Step 3.
 - `no` — leave the status line at `Implemented (<change id>, base <sha>)`.

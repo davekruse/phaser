@@ -43,7 +43,7 @@ judge only the artifacts on disk, with nothing for you to remember to do first.
 |      | `/phaser:aim`       | Opus 5.5                       | Alias of `/phaser:plan` |
 | 2    | `/phaser:propose`   | Opus 5.5                       | `/opsx:propose` with ALL architectural decisions made up front |
 | 3    | `/phaser:scrutinize`| Opus 5.5 (subagent)            | Question the spec from multiple angles, item by item |
-| 4    | `/phaser:apply`     | Sonnet subagent + Opus 5.5 advisor | Faithful execution; spec conflicts go to the `spec-advisor` subagent |
+| 4    | `/phaser:apply`     | Opus test-writer + Sonnet subagent + Opus 5.5 advisor | Tests written cold from the spec, then faithful execution held to them; spec conflicts go to the `spec-advisor` subagent |
 | 5    | `/phaser:review`    | Opus 5.5 (subagent)            | Senior review of the phase's changes, item by item |
 | 6    | `/phaser:archive`   | Sonnet (latest)                | `/opsx:archive` + tick acceptance criteria + write phase log + mark phase Complete |
 |      | `/phaser:stun`      | Opus 5.5                       | Drives a phase Planned -> Complete, pausing only for your decisions |
@@ -52,13 +52,13 @@ judge only the artifacts on disk, with nothing for you to remember to do first.
 `/phaser:stun` dispatches one step — whichever the plan file's status line
 calls for — and that step chains to the next itself, all the way to Complete.
 It stops when archive reports the phase complete, when a review comes back
-`no`, or when you answer any decision with a request to stop. Run it in
+`no` or a green gate is red, or when you answer any decision with a request to stop. Run it in
 accept-edits or auto mode so the apply step doesn't stall on every file write.
 
 Every pin is an alias — `opus` or `sonnet` — which resolves to the newest
 model of its tier, so a new release needs no edit here. Where a
 pin actually binds: the subagent steps (scrutinize's critic, apply's
-implementer, review's reviewer, the advisor) run on their pinned alias every
+implementer and test writer, review's reviewer, the advisor) run on their pinned alias every
 time, because a subagent is dispatched with its model named, while the
 main-session steps — propose, archive, and every decision walk — run on the
 command's pin when you invoke the command yourself and on your session model
@@ -69,11 +69,28 @@ For an extra check from a stronger model, start the session with
 built-in advisor tool, separate from phaser's `spec-advisor`. It is set per
 session, not by the plugin, and every phaser subagent inherits it.
 
+## Tests before code
+
+When a change records a test command (propose writes it into design.md,
+or `none`), `/phaser:apply` first dispatches the `test-writer` subagent.
+It reads only the spec and writes one test per scenario and per
+behavioural acceptance criterion, through public interfaces, before any
+code exists. Anything it cannot test because the spec leaves the
+behaviour open comes to you as a decision. Apply snapshots its files as
+git blobs (no commit); the implementer may fix their harness but must
+declare every edit, and the reviewer flags any undeclared assertion
+change. A green gate — the full suite, allowing only tests that already
+failed before implementation — must pass after apply and again after
+review's fixes, or the phase does not advance; if the suite cannot be
+run at all, you choose whether to stop or proceed without it. With no
+test command, the step and the gate are skipped and the Apply notes
+line says so.
+
 ## How decisions reach you
 
 Every point where a step needs *your* call — an architectural fork in
 `propose`, a finding in `scrutinize` or `review`, a spec-vs-reality conflict
-escalated by the advisor during `apply` — follows the same shape:
+escalated by the advisor or a scenario the test writer could not test during `apply` — follows the same shape:
 
 1. The issue is described in text: what's undecided, why it matters, and what
    each candidate buys and costs.
@@ -106,7 +123,7 @@ memory of the project: one numbered section per phase, with a status line the
 commands keep updated (Planned -> Proposed -> Scrutinized -> Implemented ->
 Reviewed -> Complete). `Implemented` also records the base commit SHA so
 `review` can diff the whole phase, including anything committed along the way.
-`apply` leaves an `Apply notes` line recording every deviation from the task
+`apply` leaves an `Apply notes` line recording the base, the tests written, the green gate and every deviation from the task
 text and its source; `scrutinize` appends a `Scrutiny notes` subsection with
 its findings and auto-applied counts; `review` leaves a `Review notes` line
 with its verdict and deferred items; `archive` re-runs command-shaped
@@ -172,9 +189,11 @@ phaser/
 │   ├── spec-advisor.md           # Opus advisor consulted by /phaser:apply
 │   ├── scrutinizer.md            # Opus cold read for /phaser:scrutinize
 │   ├── implementer.md            # Sonnet executor for /phaser:apply
+│   ├── test-writer.md            # Opus cold test writer for /phaser:apply
 │   └── reviewer.md               # Opus cold read for /phaser:review
 ├── reference/
 │   ├── decision-protocol.md      # shared describe-then-select protocol
-│   └── doc-routing.md            # where phase docs go
+│   ├── doc-routing.md            # where phase docs go
+│   └── test-gate.md              # test command, snapshot and green gate
 └── README.md
 ```

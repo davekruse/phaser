@@ -65,6 +65,10 @@ relevant:
 - Error handling strategy, validation rules, and edge-case behavior
 - Testing approach: what gets unit vs integration tests, and test file
   locations
+- Test command: the single command, run from the repo root, that runs
+  the project's whole test suite, and where scenario tests live
+  (directory and file naming) — or `none` when the project has no
+  runnable suite. Never set up a test framework here.
 - Ordering: the sequence of tasks so nothing depends on something not yet
   built
 
@@ -95,6 +99,13 @@ Then review what openspec generated and edit the proposal artifacts so that:
   captured in the design doc, so `/phaser:scrutinize` can challenge them.
 - Acceptance criteria from the phase map onto specific tasks; nothing in the
   phase is left uncovered.
+- `design.md` exists and ends with a `## Test command` section in the
+  shape `${CLAUDE_PLUGIN_ROOT}/reference/test-gate.md` gives (read it
+  first): `Command: \`<command>\`` and `Scenario tests: <location>`, or
+  `Command: none`. When a command is recorded, the `phaser:test-writer`
+  subagent writes the tests for every spec scenario and behavioural
+  acceptance criterion before implementation, so no task writes those
+  tests; tasks may still add tests of internals.
 - Destructive or irreversible operations (dropping tables, rewriting data,
   breaking migrations) and security-critical behavior (auth boundaries,
   visibility rules) each get their own dedicated task — never folded into a

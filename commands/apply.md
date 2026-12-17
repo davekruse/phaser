@@ -1,5 +1,5 @@
 ---
-description: "Step 4 of 6 — Implement the scrutinized OpenSpec change exactly as specified in an isolated subagent, making no architectural decisions (invoke only when the user asks, as the user-confirmed hand-off from /phaser:scrutinize, or when driven by /phaser:stun)"
+description: "Step 4 of 6 — Write tests from the scrutinized OpenSpec change in a cold subagent, then implement it exactly as specified in an isolated subagent, making no architectural decisions (invoke only when the user asks, as the user-confirmed hand-off from /phaser:scrutinize, or when driven by /phaser:stun)"
 argument-hint: "[optional: openspec change id, defaults to the phase's active change] [optional: plan file path]"
 model: sonnet
 ---
@@ -10,9 +10,11 @@ model: sonnet
 
 # phaser:apply — Implement the spec
 
-The implementation happens in the `phaser:implementer` subagent, pinned to
-Sonnet regardless of your session model. Your job here is to dispatch it,
-relay anything it gets blocked on, and record the outcome.
+The tests come first, from the `phaser:test-writer` subagent, pinned to
+Opus, which works from the spec alone. The implementation then happens
+in the `phaser:implementer` subagent, pinned to Sonnet regardless of
+your session model. Your job here is to dispatch them, relay anything
+they need from the user, run the green gate, and record the outcome.
 
 ## Step 1: Preflight
 
@@ -36,24 +38,85 @@ relay anything it gets blocked on, and record the outcome.
   has not been through `/phaser:scrutinize` and ask whether to proceed anyway.
 - Record the base: `git rev-parse HEAD` now, before any changes — the review
   step diffs from it. If the status line already carries a base (a re-apply
-  after review), keep that one.
+  after review), or the phase's `**Apply notes:**` line carries
+  `base <sha>` (a re-apply after a red green gate), keep that one.
+- Read `${CLAUDE_PLUGIN_ROOT}/reference/test-gate.md`, then only the
+  `## Test command` section of `openspec/changes/<id>/design.md`, and
+  note whether the change has a test command. Resolve the absolute path
+  of that `test-gate.md`; it is the `<test gate>` you pass to both
+  subagents.
 
-## Step 2: Dispatch the implementer
+## Step 2: Write the tests
+
+Skip this step when the change has no test command (tests: `skipped (no
+test command)`), or when `openspec/changes/<id>/test-snapshot.md` already
+exists — a re-apply keeps the tests and snapshot it has (tests: `kept
+from earlier apply`).
+
+Otherwise dispatch the `phaser:test-writer` subagent via the Agent tool
+with `model: opus`, `subagent_type: phaser:test-writer`, and exactly this
+prompt. Note the agent name/id the call returns:
+
+```
+Change id: <id>
+Plan file: <path>
+Phase: <N>
+Test gate: <test gate>
+Follow your agent definition and return your block.
+```
+
+If `UNTESTABLE` is above 0, walk its items ONE at a time via the
+**decision protocol** in `${CLAUDE_PLUGIN_ROOT}/reference/decision-protocol.md`
+(read it first), using the options the writer supplied. For each choice
+that states a behaviour, write it into the spec delta and Requirement
+that option names, attributed to the user. "Accept untested" changes
+nothing. "Stop" ends this command now, after the cleanup below. When the
+walk is done and any spec delta changed, SendMessage the test writer,
+using the name/id its Agent call returned:
+
+```
+Spec updated for: <each item reference>
+Write tests for them and return your full block.
+```
+
+Walk any new `UNTESTABLE` items the same way. Count the items accepted
+untested.
+
+Report the `RED CHECK` result to the user: the count of each class, and
+every `harness`, `passing` and `not run` line in full. If the block
+reads `RED CHECK: not run`, put it to the user as `test-gate.md` says
+before going on; "Stop" ends this command now, after the cleanup below.
+
+On either "Stop" in this step, no snapshot exists yet, so the writer's
+files would be mistaken for old tests by the next apply. List every path
+under the writer's `FILES` to the user, delete those files (the writer
+created them in this run), then report where the phase stands and do not
+continue.
+
+Take the snapshot: for each path under `FILES`, run
+`git hash-object -w <path>`, and write
+`openspec/changes/<id>/test-snapshot.md` in the shape `test-gate.md`
+gives, with the `MAP` lines under `## Map`, the `BASELINE FAILURES`
+lines under `## Baseline failures`, and `- none` under
+`## Declared edits`. Never commit.
+
+## Step 3: Dispatch the implementer
 
 Dispatch the `phaser:implementer` subagent via the Agent tool with
 `model: sonnet`, `subagent_type: phaser:implementer`, and exactly this prompt.
 Note the agent name/id the call returns — that is the handle you resume it
-with in Step 3:
+with in Step 4:
 
 ```
 Change id: <id>
 Plan file: <path>
 Phase: <N>
 Base SHA: <sha>
+Test gate: <test gate>
 Follow your agent definition and return your block.
 ```
 
-## Step 3: Relay anything it is blocked on
+## Step 4: Relay anything it is blocked on
 
 The implementer returns `VERDICT: DONE` or `VERDICT: BLOCKED`. Subagents
 cannot spawn subagents, so every escalation is relayed by you.
@@ -84,26 +147,51 @@ Repeat this loop until the implementer returns `DONE`. Never resolve a
 BLOCKED item yourself — spec gaps at this stage are findings, not license to
 architect.
 
-## Step 4: Record the outcome
+## Step 5: Run the green gate
+
+When the change has a test command, run the green gate in `test-gate.md`
+from the repo root and report its result. Otherwise the result is
+`skipped`. On `not run`, put it to the user as `test-gate.md` says.
+
+## Step 6: Record the outcome
 
 Report the implementer's `TASKS` count and every line under `DEVIATIONS`.
 
 Insert or replace, directly after the target phase's `**Defined:**` line, an
-`**Apply notes:**` line: `**Apply notes:** <YYYY-MM-DD>; deviations: none` if
-`DEVIATIONS` was empty, or `**Apply notes:** <YYYY-MM-DD>; deviations: <n> —
-<line>; <line>` listing each `DEVIATIONS` line otherwise. If the phase
-section already carries an `**Apply notes:**` line, replace it rather than
-adding a second.
+`**Apply notes:**` line:
 
-If any escalation happened in Step 3, apply every item the advisor listed
+`**Apply notes:** <YYYY-MM-DD>; base <sha>; tests: <tests>; green gate: <result>; deviations: <deviations>`
+
+where `<tests>` is `skipped (no test command)`, `kept from earlier apply`,
+or `<n> written (red <n>, harness <n>, passing <n>, invariant <n>, not
+run <n>); untestable accepted <n>`; `<result>` is the Step 5 result; and
+`<deviations>` is `none` if `DEVIATIONS` was empty, or `<n> — <line>;
+<line>` listing each `DEVIATIONS` line otherwise. If the phase section
+already carries an `**Apply notes:**` line, replace it rather than adding
+a second.
+
+If `test-snapshot.md` exists, append to its `## Declared edits` section
+each `DEVIATIONS` line that names a path under its `## Files`, prefixed
+with today's date, replacing a lone `- none`. Never remove a line from
+that section.
+
+If any escalation happened in Step 4, apply every item the advisor listed
 under `SPEC UPDATES NEEDED` to the OpenSpec artifacts now, so the spec records
 the decision the user made; `/phaser:review` judges the code against it.
 Attribute that decision to the user, never to yourself.
 
-Update the phase status line in the plan file to
+If the green gate is `red`, or the user chose "Stop" on a `not run`,
+leave the status line as it is. Tell the user the phase did not advance,
+name each failing test or the reason the suite did not run, and say that
+the next
+`/phaser:apply` (or `/phaser:stun`) re-dispatches the implementer against
+the same tests from the recorded base. There is no hand-off under either
+mode; end here.
+
+Otherwise update the phase status line in the plan file to
 `**Status:** Implemented (<change id>, base <sha>)`.
 
-## Step 5: Hand off
+## Step 7: Hand off
 
 > **Next step:** `/phaser:review <change id>` — senior review of the phase's
 > changes. Want me to kick it off now?

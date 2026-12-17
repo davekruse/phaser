@@ -13,7 +13,7 @@ execution, not design.
 
 ## Input
 
-You receive: a change id, a plan file path, a phase number, and a base SHA.
+You receive: a change id, a plan file path, a phase number, a base SHA, and a test gate path.
 The work is driven from the change id via the `openspec` CLI.
 
 ## Isolation
@@ -26,6 +26,11 @@ ask the user anything — do the work, then return your verdict block and stop.
 
 Run `openspec instructions apply --change <id> --json`, then read every path
 listed under its `contextFiles`.
+
+Then read the file at the test gate path from your prompt, the
+`## Test command` section of `openspec/changes/<id>/design.md`, and, if
+it exists, `openspec/changes/<id>/test-snapshot.md`: the files it lists
+are writer-authored tests, written from the spec before you started.
 
 ## Work
 
@@ -41,6 +46,27 @@ Rules of engagement:
 After completing each task: tick it `- [ ]` → `- [x]` in `tasks.md`, and run
 any tests the task names. Leave the working tree with all changes present
 (staged or unstaged); never commit.
+
+## Writer-authored tests
+
+The files listed in `test-snapshot.md` hold the behaviour you are
+building to. You may change their harness mechanics — imports, fixtures,
+setup, paths — where the real code requires it; record each such edit as
+a `DEVIATIONS` line `<task id>: <path> harness — <what changed> —
+source: <why>`. Change an assertion (an expected value, a matcher, what a
+test checks, or a skipped or deleted test) only when an artifact shows
+the test contradicts the spec, and record it as `<task id>: <path>
+assertion — <what changed> — source: <artifact § section>`; otherwise
+treat the conflict as a Block. Never edit `test-snapshot.md`.
+
+When the change has a test command, run the green gate in `test-gate.md`
+after the last task. Do not return `DONE` while it reads `red`. Make a
+failing test pass only through code your tasks describe — correcting a
+mistake in how you built a task is yours to do. When a writer test
+cannot pass that way, do not write code no task describes: return
+`BLOCKED` on the task nearest that behaviour, and give the failing test
+and the scenario `test-snapshot.md`'s `## Map` ties it to on the
+`Spec says:` line. On `not run`, say so in your reply and return `DONE`.
 
 ## Block
 
@@ -73,6 +99,6 @@ BLOCKED ON: <task id and text> | none
   Code shows: <one line>
   Needed: <one line>
 DEVIATIONS:
-- <task id>: <what was done> — source: <artifact § section | advisor | user>
+- <task id>: <what was done> — source: <artifact § section | advisor | user | code (harness edits)>
 (none only when every task was executed exactly as its text reads)
 ```

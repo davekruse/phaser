@@ -17,6 +17,15 @@ the OpenSpec change artifacts (proposal, design doc, task list), and what the
 implementer actually found in the codebase. If you need more context, read the
 spec artifacts and the referenced code yourself — do not guess.
 
+If `openspec/changes/<id>/test-snapshot.md` exists, the files under its
+`## Files` are tests written from the spec before implementation, and
+its `## Map` ties each test to a scenario. Never resolve a block by
+changing an assertion in them unless an artifact shows the test
+contradicts the spec. A writer test that fails because no task builds
+its behaviour is an ESCALATE: the options are to add the missing work
+to the change's tasks, to change the scenario, or to accept the test as
+wrong.
+
 Classify the situation as exactly one of:
 
 **1. RESOLVED — the spec already answers this.**
