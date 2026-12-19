@@ -48,8 +48,8 @@ subsection whose first sentence reads `<n> findings; auto-applied:
 the status line, or the phase's `**Apply notes:**` line, already carries
 one, run the test-writer step defined by the spec-test-writer capability,
 then dispatch the `implementer`
-subagent (model sonnet) with identifiers only (change id, plan file path,
-phase number, base SHA, test gate path). The implementer SHALL work the task list via the
+subagent (model sonnet, or opus on a blast-track phase) with identifiers only (change id, plan file path,
+phase number, base SHA, test gate path, and on a blast-track phase a `Track:` line). The implementer SHALL work the task list via the
 `openspec` CLI and return `DONE` or `BLOCKED`. When a task is ambiguous,
 self-contradictory, or collides with the codebase, the implementer SHALL
 first look for the answer in the change's other artifacts (proposal, design,
@@ -62,7 +62,8 @@ SHALL put the decision to the user via the decision protocol and then resume
 the same implementer with the choice. On `DONE` it SHALL run the green gate
 when the change has a test command, report every `DEVIATIONS` line to the
 user, record `**Apply notes:** <YYYY-MM-DD>; base <sha>; tests: <tests>;
-green gate: <result>; deviations: <none | <n> — <lines>>` in the phase
+green gate: <result>; deviations: <none | <n> — <lines>>` (followed on a
+blast-track phase by `; decisions: <n>`) in the phase
 section of the plan file, and apply every item the advisor listed under
 `SPEC UPDATES NEEDED` to the OpenSpec artifacts. It SHALL then set the
 status line to `Implemented (<id>, base <sha>)` unless the green gate is
@@ -101,6 +102,10 @@ not chain. The `**Apply notes:**` line SHALL sit directly after the phase's
 #### Scenario: Apply notes fields
 - **WHEN** apply finishes on a change with no test command and no deviations
 - **THEN** the `**Apply notes:**` line reads `<date>; base <sha>; tests: skipped (no test command); green gate: skipped; deviations: none`
+
+#### Scenario: Blast-track implementer
+- **WHEN** apply runs on a phase whose Track line reads `blast`
+- **THEN** the implementer is dispatched with `model: opus` and a `Track:` prompt line, and the Apply notes line ends `; decisions: <n>`
 
 ### Requirement: Review runs its cold read in a subagent
 `/phaser:review` SHALL dispatch the `reviewer` subagent (model opus) with
@@ -224,7 +229,8 @@ definitions SHALL state that they never write there.
 ### Requirement: Fixed return blocks
 Each subagent SHALL end its reply with the block defined for it in design.md
 (scrutinizer: `FINDINGS`/`SPEC CLAIMS VERIFIED`; implementer:
-`VERDICT`/`TASKS`/`BLOCKED ON`/`DEVIATIONS`; reviewer:
+`VERDICT`/`TASKS`/`BLOCKED ON`/`DEVIATIONS`, plus `DECISIONS` on a
+blast-track phase only; reviewer:
 `VERIFY`/`FINDINGS`/`CRITERIA`/`VERDICT`; test writer: `TEST
 COMMAND`/`FILES`/`MAP`/`RED CHECK`/`BASELINE FAILURES`/`UNTESTABLE`), with
 findings and untestable items numbered so the main
@@ -290,6 +296,10 @@ recommended SHALL be the one that corrects the artifact.
 #### Scenario: Test writer block
 - **WHEN** the test writer returns
 - **THEN** its reply ends with the `TEST COMMAND`/`FILES`/`MAP`/`RED CHECK`/`BASELINE FAILURES`/`UNTESTABLE` block, with untestable items numbered
+
+#### Scenario: Implementer block by track
+- **WHEN** the implementer returns on a blast-track phase
+- **THEN** its block ends with a `DECISIONS:` section after `DEVIATIONS:`; on a phase with no Track line the block has no `DECISIONS:` section
 
 ### Requirement: No fresh-context machinery
 No command SHALL contain a fresh-context check or an instruction to run

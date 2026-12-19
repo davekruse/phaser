@@ -897,3 +897,143 @@ verification (design decision 5 said agents already read shared references
 through the plugin root; only commands do) and was corrected by that last
 resolution. No phase requirement, scope item or acceptance criterion
 changed.
+
+## Phase 10: /phaser:blast outcome-only track
+
+**Status:** Complete (2026-12-18, change add-blast-track)
+**Defined:** 2026-12-17
+**Apply notes:** 2026-12-18; deviations: none
+**Review notes:** 2026-12-18; verdict: yes-with-deferred; deferred: none (criteria 6-9 are user-run fixture tests); criteria: met 1,2,3,4,5; unverifiable 6,7,8,9; auto-applied: 3
+
+### Goal
+Add `/phaser:blast`, a second driver that takes a Planned phase to Complete
+like `/phaser:stun` does, but controls the outcome only: the spec pins what
+must be true, an Opus implementer decides how to build it, and the run still
+leaves behind specs, tests and a record of the decisions made.
+`/phaser:stun` keeps working exactly as it does today.
+
+### Requirements
+- New `/phaser:blast` command with the same arguments, target-phase
+  resolution and stop conditions as `/phaser:stun`. It drives the phase
+  through propose, scrutinize, apply, review and archive in outcome-only
+  mode, pausing only for the user's decisions.
+- The track is chosen when a driver is started, not at plan time, and it is
+  recorded with the phase so a re-run of either driver, or of a single step,
+  continues on the track the phase started on. Starting the other driver on
+  a phase already past Planned stops and says which track it is on.
+- Outcome-only propose pins only: behaviour (spec scenarios), external
+  contracts, irreversible data changes, new dependencies, security
+  boundaries, stated invariants, and every entry under the phase's
+  "Constraints / early decisions". It does not pin file paths, internal
+  names, internal signatures or module layout, and it puts no such choice
+  to the user. Tasks state outcomes to reach, not mechanical edits.
+- Outcome-only scrutinize judges whether the spec pins the outcome well
+  enough to test and review against: vague or unjudgeable scenarios and
+  acceptance criteria, and missing pins in the categories above. It does
+  not flag a task for leaving the implementer a choice.
+- Outcome-only apply dispatches the implementer on Opus. The implementer
+  owns every choice the spec does not pin and returns each significant one
+  as a logged decision with a one-line reason, instead of blocking on it.
+  It still blocks when a pinned outcome cannot be met, when the work would
+  cross a pinned category the spec is silent on (a new dependency, an
+  irreversible data change, a security boundary, an external contract), or
+  when a writer-authored test can only pass by changing its assertion.
+- The test writer, snapshot, assertion ownership and green gate from
+  Phase 9 apply unchanged on this track. When the change records no test
+  command, blast runs anyway and warns, at the start of apply and in the
+  Apply notes, that the reviewer's judgement is the only check on the
+  implementer.
+- Outcome-only review judges the diff against scenarios, acceptance
+  criteria, tests, invariants and the pinned categories, plus ordinary code
+  quality. It does not report a path, name or structure as a deviation, and
+  it reports an unlogged crossing of a pinned category as a blocker.
+- Decision record: the implementer's logged decisions are written into the
+  change's design doc before review, so they are archived with the change,
+  and the phase log entry notes the track and the count.
+- `/phaser:plan` hand-off names both drivers with a one-line description of
+  each. No other change to plan or aim.
+- README describes the two tracks and when to pick each; version bump to
+  0.6.0.
+
+### Out of scope
+- Any change to what `/phaser:stun` or the six steps do on the existing
+  track.
+- Changing the test writer, the test gate or the decision protocol.
+- Switching a phase from one track to the other mid-flight.
+- A per-project or per-plan default track.
+- Asking for the track during `/phaser:plan`.
+- Making plan stricter about acceptance criteria.
+- Setting up a test framework in a project that has none.
+
+### Dependencies
+- Phase 1 (`/phaser:stun` chaining), Phase 2 (`DEVIATIONS`, Apply and Review
+  notes lines), Phase 6 (auto-applied findings) and Phase 9 (test writer and
+  green gate), all of which this phase reuses.
+- A fixture repo with a runnable test suite and OpenSpec initialised, for
+  the user-run acceptance tests.
+
+### Acceptance criteria
+- [x] `test -f commands/blast.md && echo ok` prints `ok`.
+- [x] `grep -c "phaser:blast" commands/plan.md` returns 1 or more.
+- [x] `grep -c "phaser:blast" README.md` returns 1 or more.
+- [x] `.claude-plugin/plugin.json` reads `0.6.0`.
+- [x] `/phaser:stun` behaviour is unchanged: with no track recorded on a
+      phase, every step reads and acts as it did on 0.5.9 (review evidence:
+      the stun-track text of each step is untouched or reached unchanged).
+- [ ] Fixture test J, blast happy path (user-run). In the fixture repo on
+      0.6.0, run a phase through `/phaser:blast`. Pass when the change's
+      tasks name no file paths or internal names the plan did not pin, the
+      implementer runs on Opus, its logged decisions appear in the archived
+      design doc, the suite is green, and the phase reaches Complete.
+- [ ] Fixture test K, pinned-category block (user-run). Run a blast phase
+      whose implementation needs a dependency the spec does not name. Pass
+      when the implementer blocks and the choice reaches the user as a
+      picker, rather than being logged.
+- [ ] Fixture test L, no test command (user-run). Run a blast phase whose
+      change records `Command: none`. Pass when the run proceeds and the
+      warning appears at apply and on the `**Apply notes:**` line.
+- [ ] Fixture test M, track is sticky (user-run). On a phase that
+      `/phaser:blast` has taken past Planned, run `/phaser:stun`. Pass when
+      it stops and names the track without dispatching a step.
+
+### Constraints / early decisions
+- `/phaser:stun` stays the heavily architected track with Sonnet doing the
+  coding; blast is the track where Opus builds with less prescribed.
+- Blast still produces OpenSpec specs, tests and a decision record.
+- One plan step feeds both tracks; the plan file stays the single state
+  machine.
+- A "how" the user cares about is pinned by writing it under the phase's
+  "Constraints / early decisions"; anything not pinned is the implementer's
+  call.
+- No test command means warn and continue, never refuse.
+- Blast also pins the public entry point each scenario is tested through,
+  and for an exported function the module path it is imported from (the
+  user, in propose 2026-12-17 and scrutiny 2026-12-18).
+
+### Key code touchpoints
+- `commands/stun.md` (dispatch table, `--stun` flag handling the steps
+  share), `commands/propose.md` (Step 2 decision list, Step 3 "every task is
+  mechanical"), `commands/scrutinize.md` and `agents/scrutinizer.md`,
+  `commands/apply.md` (implementer model, BLOCKED relay, Apply notes),
+  `agents/implementer.md` (no-improvise and block rules),
+  `agents/spec-advisor.md`, `commands/review.md` and `agents/reviewer.md`
+  (the "as specified" axis), `commands/plan.md` (Step 4 hand-off).
+- Invariant: `agents/test-writer.md` and `reference/test-gate.md` need no
+  changes.
+
+### Companion docs
+- README (workflow table, new section on the two tracks), `brainstorm.md`
+  (local, uncommitted: note that the idea landed here).
+
+### Scrutiny notes (2026-12-18)
+8 findings; auto-applied: 5. I applied five: steps recognise the Track line
+anywhere in the phase header, because apply inserts its notes line directly
+after `**Defined:**`; the implementer's Block rule is limited to pinned
+items on blast; a user-approved crossing of a pinned category is written
+into design.md's `## Pinned outcomes` so it survives a re-apply;
+`DECISIONS` carries across a block and resume; and the red-gate message
+names `/phaser:blast` on a blast phase. The user chose to name
+`/phaser:blast` as a driver in the descriptions and invocation notes of the
+five step commands, to record the test-entry-point pin under this phase's
+Constraints (changed above), and to pin an exported-function entry point
+together with its module path.

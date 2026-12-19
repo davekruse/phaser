@@ -103,11 +103,28 @@ and why, and does not chain).
 - **THEN** the running step leaves the status line as the last completed step set it, reports where the phase stands, and does not chain
 
 ### Requirement: Not model-invocable
-`/phaser:stun` SHALL carry `disable-model-invocation: true`; only the user
-starts a run. `/phaser:plan` and `/phaser:aim` SHALL keep theirs; it SHALL be
-absent from propose, scrutinize, apply, review and archive so the chain can
-invoke them.
+`/phaser:stun` and `/phaser:blast` SHALL carry
+`disable-model-invocation: true`; only the user starts a run.
+`/phaser:plan` and `/phaser:aim` SHALL keep theirs; it SHALL be absent from
+propose, scrutinize, apply, review and archive so the chain can invoke
+them.
 
 #### Scenario: Model cannot start a run
 - **WHEN** a command's hand-off is reached with no `--stun` flag
-- **THEN** no command invokes `/phaser:stun` on its own
+- **THEN** no command invokes `/phaser:stun` or `/phaser:blast` on its own
+
+### Requirement: Track guard
+Before dispatching, `/phaser:stun` SHALL read the target phase's
+`**Track:**` line. When it reads `blast` and the status is past Planned,
+stun SHALL stop without dispatching and say the phase is on the blast track
+and to continue it with `/phaser:blast`. When it reads `blast` and the
+status is Planned, stun SHALL remove the line, tell the user the phase now
+runs on the stun track, and dispatch as usual.
+
+#### Scenario: Blast phase past Planned
+- **WHEN** `/phaser:stun` runs on a phase with `**Track:** blast` and status Proposed
+- **THEN** it dispatches nothing and names `/phaser:blast`
+
+#### Scenario: Blast phase still Planned
+- **WHEN** `/phaser:stun` runs on a phase with `**Track:** blast` and status Planned
+- **THEN** the Track line is removed, the user is told the phase now runs on the stun track, and `/phaser:propose <N> --stun <plan file>` is dispatched
