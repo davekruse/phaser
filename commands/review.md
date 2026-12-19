@@ -1,12 +1,12 @@
 ---
-description: "Step 5 of 6 — Senior-dev code review of the phase's changes against the phase plan and spec, performed in an isolated subagent, iterating through findings with the user (invoke only when the user asks, as the user-confirmed hand-off from /phaser:apply, or when driven by /phaser:stun)"
+description: "Step 5 of 6 — Senior-dev code review of the phase's changes against the phase plan and spec, performed in an isolated subagent, iterating through findings with the user (invoke only when the user asks, as the user-confirmed hand-off from /phaser:apply, or when driven by /phaser:stun or /phaser:blast)"
 argument-hint: "[optional: openspec change id, defaults to the phase's active change] [optional: plan file path]"
 model: opus
 ---
 
 > Invocation note: this command is only ever run by the user directly, as a
 > user-confirmed hand-off from `/phaser:apply`, or when driven by
-> `/phaser:stun`. Never invoke it on your own initiative.
+> `/phaser:stun` or `/phaser:blast`. Never invoke it on your own initiative.
 
 # phaser:review — Senior review of the implementation
 
@@ -50,6 +50,10 @@ Phase: <N>
 Base SHA: <sha>
 Follow your agent definition and return your block.
 ```
+
+If the target phase's header (between its `## Phase N` heading and its first `###` heading) carries `**Track:** blast`, add the line
+`Track: <absolute path of ${CLAUDE_PLUGIN_ROOT}/reference/blast-track.md>`
+after the `Base SHA:` line. Otherwise send the prompt exactly as shown.
 
 ## Step 3: Walk the findings with the user
 

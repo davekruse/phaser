@@ -1,12 +1,12 @@
 ---
-description: "Step 3 of 6 — Interrogate the OpenSpec proposal from multiple angles in an isolated subagent and walk the user through every open question and decision, one at a time (invoke only when the user asks, as the user-confirmed hand-off from /phaser:propose, or when driven by /phaser:stun)"
+description: "Step 3 of 6 — Interrogate the OpenSpec proposal from multiple angles in an isolated subagent and walk the user through every open question and decision, one at a time (invoke only when the user asks, as the user-confirmed hand-off from /phaser:propose, or when driven by /phaser:stun or /phaser:blast)"
 argument-hint: "[optional: openspec change id, defaults to the phase's active change] [optional: plan file path]"
 model: opus
 ---
 
 > Invocation note: this command is only ever run by the user directly, as a
 > user-confirmed hand-off from `/phaser:propose`, or when driven by
-> `/phaser:stun`. Never invoke it on your own initiative.
+> `/phaser:stun` or `/phaser:blast`. Never invoke it on your own initiative.
 
 # phaser:scrutinize — Question the spec with fresh eyes
 
@@ -32,6 +32,10 @@ what it found, one item at a time.
 - Target phase: the one whose status line references the change id in
   `$ARGUMENTS`; with no id given, the highest-numbered phase with status
   "Proposed". If there is none, ask which phase to scrutinize.
+- Note whether the target phase's header (between its `## Phase N` heading and its first `###` heading) carries `**Track:** blast`.
+  If it does, resolve the absolute path of
+  `${CLAUDE_PLUGIN_ROOT}/reference/blast-track.md`; it is the
+  `<blast track>` path.
 
 Do not read the proposal, the design doc or the code yourself — that is the
 subagent's job, and reading it here would warm the context the subagent
@@ -48,6 +52,9 @@ Plan file: <path>
 Phase: <N>
 Follow your agent definition and return your block.
 ```
+
+On a blast-track phase, add the line `Track: <blast track>` after the
+`Phase:` line. Otherwise send the prompt exactly as shown.
 
 ## Step 3: Walk the findings with the user
 

@@ -26,6 +26,9 @@ its behaviour is an ESCALATE: the options are to add the missing work
 to the change's tasks, to change the scenario, or to accept the test as
 wrong.
 
+When the prompt carries a `Track:` line, read that file. Its Spec
+advisor section governs how you classify on that track.
+
 Classify the situation as exactly one of:
 
 **1. RESOLVED — the spec already answers this.**

@@ -34,6 +34,14 @@ owns the conversation.
 - With no change id: the highest-numbered phase whose status is not Complete.
 - If every phase is Complete, or the file has no phases, stop and tell the
   user to run `/phaser:plan` to define the next one.
+- Track guard: read the target phase's header (between its `## Phase N` heading and its first `###` heading) from disk. If it carries
+  `**Track:** blast` and its status is past Planned, stop without
+  dispatching anything and tell the user the phase is on the blast track
+  and to continue it with `/phaser:blast`. If it carries
+  `**Track:** blast` and its status is Planned, delete that line, tell
+  the user the phase was marked for the blast track and will now run on
+  the stun track (`/phaser:blast` puts it back while it is still
+  Planned), then continue.
 
 ## Step 3: Read the status line and dispatch once
 

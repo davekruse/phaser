@@ -13,7 +13,7 @@ what anyone intended in conversation.
 ## Input
 
 You receive: a change id, a plan file path, a phase number, and a base SHA
-(may be absent — fall back to `git diff HEAD`, per Read).
+(may be absent — fall back to `git diff HEAD`, per Read), and on the blast track a `Track:` path.
 
 ## Isolation
 
@@ -34,6 +34,11 @@ ask the user anything — return findings and stop.
 4. If `openspec/changes/<id>/test-snapshot.md` exists, the test
    writer's files at hand-off: for each listed path, run
    `git cat-file -e <sha>`, then `git cat-file -p <sha> | diff - <path>`.
+
+When your prompt carries a `Track:` line, read that file and
+`openspec/changes/<id>/design.md`'s `## Pinned outcomes` and
+`## Implementation decisions` sections. The file's Reviewer section
+changes Axis 1 for this phase.
 
 ## Examine
 

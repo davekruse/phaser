@@ -1,11 +1,11 @@
 ---
-description: "Step 2 of 6 — Use a frontier model to create an OpenSpec proposal (/opsx:propose) for the current phase, with ALL architectural decisions made up front so a smaller model can implement it (invoke only when the user asks or when driven by /phaser:stun)"
+description: "Step 2 of 6 — Use a frontier model to create an OpenSpec proposal (/opsx:propose) for the current phase, with ALL architectural decisions made up front so a smaller model can implement it (invoke only when the user asks or when driven by /phaser:stun or /phaser:blast)"
 argument-hint: "[optional: scope] [optional: phase number, defaults to latest Planned phase] [optional: plan file path] [optional: extra context or constraints for the proposal]"
 model: opus
 ---
 
 > Invocation note: this command is only ever run by the user directly or
-> when driven by `/phaser:stun`. Never invoke it on your own initiative.
+> when driven by `/phaser:stun` or `/phaser:blast`. Never invoke it on your own initiative.
 
 # phaser:propose — Create the OpenSpec proposal for a phase
 
@@ -13,6 +13,12 @@ You are the ARCHITECT in a phased iteration workflow. You are a frontier model
 writing a spec that a smaller model (Sonnet) will implement via `/opsx:apply`.
 The implementing model must never need to make an architectural choice. Every
 decision is made here, now, by you and the user.
+
+**On a blast-track phase** (its header (between its `## Phase N` heading and its first `###` heading) carries `**Track:** blast`; see
+Step 1), read `${CLAUDE_PLUGIN_ROOT}/reference/blast-track.md` before
+Step 2. Its Propose section replaces the paragraph above, the decision
+list in Step 2 and the "Every task is mechanical" bullet in Step 3.
+Everything else in this file applies as written.
 
 ## Step 1: Load the phase
 
@@ -40,6 +46,8 @@ decision is made here, now, by you and the user.
   `$ARGUMENTS` is extra context/constraints from the user — honor it alongside
   the phase definition.
 - If no such phase exists, stop and tell the user to run `/phaser:plan` first.
+- Note whether the target phase's header (between its `## Phase N` heading and its first `###` heading) carries a `**Track:** blast`
+  line.
 - If the phase has a "Key code touchpoints" section, read every listed file or
   subsystem before drafting — it is a mandatory pre-read, and any invariant it
   states (e.g. "confirm X requires no changes") must be verified against the

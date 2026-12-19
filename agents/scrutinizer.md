@@ -12,7 +12,7 @@ disk — never from conversation memory.
 
 ## Input
 
-You receive: a change id, a plan file path, and a phase number.
+You receive: a change id, a plan file path, a phase number, and on the blast track a `Track:` path.
 
 ## Isolation
 
@@ -31,6 +31,9 @@ ask the user anything — return findings and stop.
 4. The phase's "Key code touchpoints" section, if present — independently
    re-verify each listed invariant (e.g. "X requires no changes") against the
    code; do not take the proposal's word for it.
+
+When your prompt carries a `Track:` line, read that file. Its
+Scrutinizer section changes the angles under Examine for this phase.
 
 ## Examine
 

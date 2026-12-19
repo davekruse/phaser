@@ -1,19 +1,19 @@
 ---
-description: "Step 4 of 6 — Write tests from the scrutinized OpenSpec change in a cold subagent, then implement it exactly as specified in an isolated subagent, making no architectural decisions (invoke only when the user asks, as the user-confirmed hand-off from /phaser:scrutinize, or when driven by /phaser:stun)"
+description: "Step 4 of 6 — Write tests from the scrutinized OpenSpec change in a cold subagent, then implement it in an isolated subagent: exactly as specified with no architectural decisions on the stun track, or to the pinned outcomes with logged decisions on the blast track (invoke only when the user asks, as the user-confirmed hand-off from /phaser:scrutinize, or when driven by /phaser:stun or /phaser:blast)"
 argument-hint: "[optional: openspec change id, defaults to the phase's active change] [optional: plan file path]"
 model: sonnet
 ---
 
 > Invocation note: this command is only ever run by the user directly, as a
 > user-confirmed hand-off from `/phaser:scrutinize`, or when driven by
-> `/phaser:stun`. Never invoke it on your own initiative.
+> `/phaser:stun` or `/phaser:blast`. Never invoke it on your own initiative.
 
 # phaser:apply — Implement the spec
 
 The tests come first, from the `phaser:test-writer` subagent, pinned to
 Opus, which works from the spec alone. The implementation then happens
 in the `phaser:implementer` subagent, pinned to Sonnet regardless of
-your session model. Your job here is to dispatch them, relay anything
+your session model (Opus on a blast-track phase, see Step 1). Your job here is to dispatch them, relay anything
 they need from the user, run the green gate, and record the outcome.
 
 ## Step 1: Preflight
@@ -45,6 +45,10 @@ they need from the user, run the green gate, and record the outcome.
   note whether the change has a test command. Resolve the absolute path
   of that `test-gate.md`; it is the `<test gate>` you pass to both
   subagents.
+- Note whether the target phase's header (between its `## Phase N` heading and its first `###` heading) carries `**Track:** blast`.
+  If it does, read `${CLAUDE_PLUGIN_ROOT}/reference/blast-track.md` and
+  resolve its absolute path; it is the `<blast track>` path, and Steps 3,
+  4 and 6 follow its Apply section where they say so.
 
 ## Step 2: Write the tests
 
@@ -116,6 +120,12 @@ Test gate: <test gate>
 Follow your agent definition and return your block.
 ```
 
+On a blast-track phase, dispatch with `model: opus` instead, and add the
+line `Track: <blast track>` after the `Test gate:` line. When the change
+has no test command, first give the user the warning the Apply section
+of `blast-track.md` gives. On the stun track send the prompt exactly as
+shown.
+
 ## Step 4: Relay anything it is blocked on
 
 The implementer returns `VERDICT: DONE` or `VERDICT: BLOCKED`. Subagents
@@ -130,6 +140,9 @@ Change id: <id>
 <the implementer's BLOCKED ON block, verbatim>
 Classify and return your VERDICT block.
 ```
+
+On a blast-track phase, add the line `Track: <blast track>` after the
+`Change id:` line.
 
 Then, on the advisor's verdict:
 
@@ -169,6 +182,13 @@ run <n>); untestable accepted <n>`; `<result>` is the Step 5 result; and
 <line>` listing each `DEVIATIONS` line otherwise. If the phase section
 already carries an `**Apply notes:**` line, replace it rather than adding
 a second.
+
+On a blast-track phase, before writing that line, append the
+implementer's `DECISIONS:` lines to design.md and report them as the
+Apply section of `blast-track.md` says. Use its `<tests>` wording when
+the change has no test command, end the Apply notes line with
+`; decisions: <n>`, and name `/phaser:blast` in place of `/phaser:stun`
+in the red-gate message below.
 
 If `test-snapshot.md` exists, append to its `## Declared edits` section
 each `DEVIATIONS` line that names a path under its `## Files`, prefixed

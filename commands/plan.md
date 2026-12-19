@@ -132,5 +132,9 @@ Never rewrite or renumber earlier phases; the file is an append-only history
 
 Confirm the phase is saved, then end with:
 
-> **Next step:** `/phaser:stun` — drive Phase N from Planned to Complete,
-> pausing only for your decisions.
+> **Next step:** drive Phase N from Planned to Complete, pausing only for
+> your decisions, with either:
+> - `/phaser:stun` — the architected track: every decision is made up
+>   front and Sonnet does the coding.
+> - `/phaser:blast` — the outcome-only track: the spec pins what must be
+>   true, and Opus decides how to build it and logs its choices.

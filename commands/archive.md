@@ -1,12 +1,12 @@
 ---
-description: "Step 6 of 6 — Archive the completed OpenSpec change (/opsx:archive) and mark the phase complete in the plan file (invoke only when the user asks, as the user-confirmed hand-off from /phaser:review, or when driven by /phaser:stun)"
+description: "Step 6 of 6 — Archive the completed OpenSpec change (/opsx:archive) and mark the phase complete in the plan file (invoke only when the user asks, as the user-confirmed hand-off from /phaser:review, or when driven by /phaser:stun or /phaser:blast)"
 argument-hint: "[optional: openspec change id, defaults to the phase's active change] [optional: plan file path]"
 model: sonnet
 ---
 
 > Invocation note: this command is only ever run by the user directly, as a
 > user-confirmed hand-off from `/phaser:review`, or when driven by
-> `/phaser:stun`. Never invoke it on your own initiative.
+> `/phaser:stun` or `/phaser:blast`. Never invoke it on your own initiative.
 
 # phaser:archive — Close out the phase
 
@@ -77,7 +77,7 @@ Then record the phase in the project's docs. Read
 paths and the "Recording a phase" override.
 
 - Compose the one-paragraph summary of what this phase delivered (Step 5
-  repeats it verbatim). Append it to the phase log under the heading
+  repeats it verbatim). If the phase's header (between its `## Phase N` heading and its first `###` heading) carries `**Track:** blast`, end the summary with "Ran on the blast track with <n> implementer decisions.", where <n> counts the lines under `## Implementation decisions` in the archived change's design.md (0 when the heading is absent). Append it to the phase log under the heading
   `## Phase N — <phase title> (<YYYY-MM-DD>, <change id>)`, where the title
   is the text after `Phase N: ` in the plan file. For a scoped plan file
   (`implementation-plan-<scope>.md`), put `<scope> ` before `Phase`.

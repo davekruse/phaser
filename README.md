@@ -43,10 +43,11 @@ judge only the artifacts on disk, with nothing for you to remember to do first.
 |      | `/phaser:aim`       | Opus 5.5                       | Alias of `/phaser:plan` |
 | 2    | `/phaser:propose`   | Opus 5.5                       | `/opsx:propose` with ALL architectural decisions made up front |
 | 3    | `/phaser:scrutinize`| Opus 5.5 (subagent)            | Question the spec from multiple angles, item by item |
-| 4    | `/phaser:apply`     | Opus test-writer + Sonnet subagent + Opus 5.5 advisor | Tests written cold from the spec, then faithful execution held to them; spec conflicts go to the `spec-advisor` subagent |
+| 4    | `/phaser:apply`     | Opus test-writer + Sonnet subagent (Opus on the blast track) + Opus 5.5 advisor | Tests written cold from the spec, then faithful execution held to them; spec conflicts go to the `spec-advisor` subagent |
 | 5    | `/phaser:review`    | Opus 5.5 (subagent)            | Senior review of the phase's changes, item by item |
 | 6    | `/phaser:archive`   | Sonnet (latest)                | `/opsx:archive` + tick acceptance criteria + write phase log + mark phase Complete |
 |      | `/phaser:stun`      | Opus 5.5                       | Drives a phase Planned -> Complete, pausing only for your decisions |
+|      | `/phaser:blast`     | Opus 5.5                       | Like stun, on the outcome-only track: the spec pins what must be true, an Opus implementer decides how and logs its choices |
 |      | `/phaser:clean`     | Opus 5.5                       | One-time split of a bloated root CLAUDE.md into the doc-routing destinations, after you approve one plan |
 
 `/phaser:stun` dispatches one step — whichever the plan file's status line
@@ -86,6 +87,33 @@ run at all, you choose whether to stop or proceed without it. With no
 test command, the step and the gate are skipped and the Apply notes
 line says so.
 
+## Two tracks
+
+`/phaser:stun` runs the architected track: propose makes every decision
+up front (paths, names, signatures) and a Sonnet implementer types it
+exactly. Pick it when you want to control the how, or to keep coding
+cheap.
+
+`/phaser:blast` runs the outcome-only track. The spec pins only what must
+be true: behaviour, external contracts, the public entry point each
+scenario is tested through, irreversible data changes, new dependencies,
+security boundaries, invariants, and anything you wrote under the phase's
+"Constraints / early decisions". An Opus implementer decides the rest,
+may refactor what it touches, and logs each significant choice. Apply
+writes those choices into the change's design.md under
+`## Implementation decisions`. It still blocks and asks you before adding
+a dependency, changing data irreversibly, crossing a security boundary or
+changing an external contract the spec does not pin. Tests, the green
+gate, scrutiny and review all run; review judges outcomes, not paths and
+names. With no test command it warns that review is the only check, and
+carries on.
+
+Both drivers take a phase written by `/phaser:plan`. The first one you run
+on a phase sets its track (blast writes `**Track:** blast` under
+`**Defined:**`), and every later step, by hand or driven, follows it. Each
+driver refuses a phase the other has taken past Planned.
+`reference/blast-track.md` holds the blast rules.
+
 ## How decisions reach you
 
 Every point where a step needs *your* call — an architectural fork in
@@ -112,7 +140,7 @@ passed over. Pickers are reserved for real trade-offs.
 (including `/phaser:plan ats`, where `ats` is the plan scope, not the thing
 to build) — and follows the protocol from there, with multi-select pickers
 for lists like requirements and out-of-scope items. When the phase is saved
-it names `/phaser:stun` as the next step.
+it names `/phaser:stun` and `/phaser:blast` as the next step.
 
 Tip: start each phase in a fresh context. Only your decisions accumulate in
 the main session — the spec reads and diffs stay inside the subagents — but a
@@ -184,14 +212,16 @@ phaser/
 │   ├── review.md                 # /phaser:review     (model: opus)
 │   ├── archive.md                # /phaser:archive    (model: sonnet)
 │   ├── clean.md                  # /phaser:clean      (model: opus)
+│   ├── blast.md                  # /phaser:blast      (model: opus)
 │   └── stun.md                   # /phaser:stun       (model: opus)
 ├── agents/
 │   ├── spec-advisor.md           # Opus advisor consulted by /phaser:apply
 │   ├── scrutinizer.md            # Opus cold read for /phaser:scrutinize
-│   ├── implementer.md            # Sonnet executor for /phaser:apply
+│   ├── implementer.md            # Sonnet executor for /phaser:apply (Opus on the blast track)
 │   ├── test-writer.md            # Opus cold test writer for /phaser:apply
 │   └── reviewer.md               # Opus cold read for /phaser:review
 ├── reference/
+│   ├── blast-track.md            # rules of the outcome-only track
 │   ├── decision-protocol.md      # shared describe-then-select protocol
 │   ├── doc-routing.md            # where phase docs go
 │   └── test-gate.md              # test command, snapshot and green gate

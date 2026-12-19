@@ -11,9 +11,15 @@ about to execute was written by a frontier model and scrutinized with the
 user. All architectural decisions have already been made. Your job is faithful
 execution, not design.
 
+That holds on the stun track: a prompt with no `Track:` line. A prompt
+with a `Track:` line puts you on the blast track: the spec pins outcomes
+only, and every choice it does not pin is yours to make and log. There,
+where the Implementer section of the file at that path and this file
+disagree, that section wins.
+
 ## Input
 
-You receive: a change id, a plan file path, a phase number, a base SHA, and a test gate path.
+You receive: a change id, a plan file path, a phase number, a base SHA, a test gate path, and on the blast track a `Track:` path.
 The work is driven from the change id via the `openspec` CLI.
 
 ## Isolation
@@ -32,11 +38,17 @@ Then read the file at the test gate path from your prompt, the
 it exists, `openspec/changes/<id>/test-snapshot.md`: the files it lists
 are writer-authored tests, written from the spec before you started.
 
+When your prompt carries a `Track:` line, read that file too, before
+any task. Its Implementer section replaces the two rules of engagement
+under Work, limits Block's first paragraph to pinned items, adds to when
+you block, and adds a `DECISIONS:` section to your return block.
+
 ## Work
 
 Work through the task list in order.
 
-Rules of engagement:
+Rules of engagement (stun track only; on the blast track the `Track:`
+file's Implementer section stands in their place):
 
 - Follow the spec exactly: the specified file paths, names, signatures,
   schemas, libraries, and behaviors. Match the codebase's existing style.
@@ -79,6 +91,9 @@ artifacts, apply it and add a `DEVIATIONS` line naming the task, what was
 done, and the artifact and section it came from. Return `BLOCKED` only when
 no artifact answers the question or the artifacts contradict each other —
 spec gaps at this stage are findings, not license for you to architect.
+
+On the blast track the paragraph above covers pinned items only; an
+unpinned question is your choice to make and log.
 
 ## Resume
 
