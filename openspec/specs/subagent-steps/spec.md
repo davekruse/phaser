@@ -80,7 +80,7 @@ not chain. The `**Apply notes:**` line SHALL sit directly after the phase's
 - **THEN** the existing base SHA is kept
 
 #### Scenario: Not yet scrutinized
-- **WHEN** the target phase's status is not Scrutinized
+- **WHEN** the target phase's status is neither Scrutinized nor Implemented for this change id
 - **THEN** apply warns and asks whether to proceed before dispatching anything
 
 #### Scenario: Ambiguity answered elsewhere in the change
@@ -143,10 +143,17 @@ also record `**Review notes:** <YYYY-MM-DD>; verdict: <verdict>; deferred:
 <list|none>; criteria: met <nums|none>; unverifiable <nums|none>;
 auto-applied: <n|none>; green gate: <pass|not run — <reason> (accepted)|skipped>` after the `**Apply notes:**` line (or after
 `**Defined:**` when there is none), replacing any earlier Review notes line.
+On a no verdict review SHALL name `/phaser:apply <id>` as the next step and
+SHALL NOT chain, with one exception: when the verdict is no only because
+the green gate is red, the run is driven (`--stun`), the user has not asked
+to stop, and the phase header carries no `**Review retry:**` line, review
+SHALL insert `**Review retry:** <YYYY-MM-DD>; green gate red after review —
+re-applied once` after the `**Apply notes:**` line and invoke
+`/phaser:apply <id> --stun <plan file>`.
 
 #### Scenario: Verdict no
 - **WHEN** the reviewer's verdict is no
-- **THEN** the status line stays `Implemented (<id>, base <sha>)` and the must-fix items are listed
+- **THEN** the status line stays `Implemented (<id>, base <sha>)`, the must-fix items are listed, and `/phaser:apply <id>` is named as the next step
 
 #### Scenario: Fix now
 - **WHEN** the user picks "Fix now" for a finding
@@ -203,6 +210,18 @@ auto-applied: <n|none>; green gate: <pass|not run — <reason> (accepted)|skippe
 #### Scenario: Red gate forces no
 - **WHEN** every criterion is met but the green gate run after the fixes reads `red`
 - **THEN** the verdict is `no`, the failing tests are listed as must-fix items, the status stays Implemented, and no Review notes line is written
+
+#### Scenario: Red gate re-applies once when driven
+- **WHEN** that verdict is reached under `--stun` and the phase header has no `**Review retry:**` line
+- **THEN** review writes the `**Review retry:**` line and invokes `/phaser:apply <id> --stun <plan file>` without asking
+
+#### Scenario: Red gate after the retry stops
+- **WHEN** the green gate is red again in a review of a phase whose header carries a `**Review retry:**` line
+- **THEN** review does not chain and names `/phaser:apply <id>` as the next step
+
+#### Scenario: Deferral no does not retry
+- **WHEN** a driven review's verdict is no because the user deferred a finding that names a not-met criterion
+- **THEN** review does not chain and names `/phaser:apply <id>` as the next step
 
 ### Requirement: Subagent isolation
 Every subagent prompt SHALL contain only identifiers (change id, plan file

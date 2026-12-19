@@ -72,6 +72,8 @@ You hold no control after Step 3, so you do not detect or report any of these
   `/phaser:plan` for the next one.
 - **No progress** — a review that returns a `no` verdict leaves the status at
   Implemented, states that it did not advance and why, lists the must-fix
-  items, and does not chain.
+  items, and names `/phaser:apply` as the next step. It does not chain,
+  except once per phase when the verdict is `no` only because the green
+  gate is red: then it re-dispatches apply, which chains back to review.
 - **User stops** — a step whose decision the user answers with a request to
   stop reports where the phase stands and does not chain.

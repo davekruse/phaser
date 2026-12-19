@@ -114,9 +114,27 @@ the verdict.
   the subagent's `CRITERIA:` section, adjusted by the re-judge above;
   `auto-applied` is the count of `[auto]` findings you applied in Step 3.
 - `no` — leave the status line at `Implemented (<change id>, base <sha>)`.
-  State plainly that the status did not advance and why, and list what must
-  happen (usually another `/phaser:apply` pass for the must-fix items). There
-  is no hand-off under either mode.
+  State plainly that the status did not advance and why, and list the
+  must-fix items. Then one of:
+  - **Red-gate retry.** When all of these hold — the verdict is `no` only
+    because the green gate read `red` (it was `yes` or `yes-with-deferred`
+    before the gate ran), `--stun` was in `$ARGUMENTS`, the user answered
+    no decision in this step with a request to stop, and the phase header
+    (between its `## Phase N` heading and its first `###` heading) carries
+    no `**Review retry:**` line — insert, directly after the phase's
+    `**Apply notes:**` line, the line `**Review retry:** <YYYY-MM-DD>;
+    green gate red after review — re-applied once`. Tell the user the
+    implementer is being re-dispatched once against the failing tests,
+    then invoke `/phaser:apply <change id> --stun <plan file>` via the
+    Skill tool. Apply chains back to this command if its own gate passes.
+  - **Otherwise** there is no hand-off under either mode. End with:
+
+    > **Next step:** `/phaser:apply <change id>` — re-run the implementer
+    > on the must-fix items. Re-running `/phaser:stun` or `/phaser:blast`
+    > would only repeat this review.
+
+    When the header already carries a `**Review retry:**` line, say the
+    one automatic re-apply has been used.
 
 ## Step 5: Hand off
 

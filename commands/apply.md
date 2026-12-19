@@ -34,7 +34,9 @@ they need from the user, run the green gate, and record the outcome.
 - Target phase: the one whose status line references the change id in
   `$ARGUMENTS`; with no id given, the highest-numbered phase with status
   "Scrutinized". If there is none, ask which phase to apply.
-- If that phase's status is not "Scrutinized", warn the user that the spec
+- If that phase's status is "Implemented" for this change id, this is a
+  re-apply: continue without the warning below.
+- Otherwise, if that phase's status is not "Scrutinized", warn the user that the spec
   has not been through `/phaser:scrutinize` and ask whether to proceed anyway.
 - Record the base: `git rev-parse HEAD` now, before any changes — the review
   step diffs from it. If the status line already carries a base (a re-apply

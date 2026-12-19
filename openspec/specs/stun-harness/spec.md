@@ -96,7 +96,11 @@ and why, and does not chain).
 
 #### Scenario: No progress
 - **WHEN** review returns a "no" verdict and leaves the status at Implemented
-- **THEN** review states that the status did not advance and why, lists the must-fix items, and does not chain to apply
+- **THEN** review states that the status did not advance and why, lists the must-fix items, names `/phaser:apply <id>` as the next step, and does not chain to apply
+
+#### Scenario: Red gate retried once
+- **WHEN** a driven review's verdict is "no" only because the green gate is red and the phase header has no `**Review retry:**` line
+- **THEN** review writes the `**Review retry:**` line and invokes `/phaser:apply <id> --stun <plan file>`; a second such verdict on the same phase does not chain
 
 #### Scenario: User stops
 - **WHEN** the user answers a decision with a request to stop
