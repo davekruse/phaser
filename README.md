@@ -1,37 +1,40 @@
 # phaser
 
-Phaser is a spec-driven workflow that manages context: each feature moves
-through plan, spec, scrutiny, build, review and archive, with every step
-starting fresh from the spec, so you make the decisions and AI builds exactly
-what you decided.
+Phaser is a precision, spec-driven workflow for product creators. It manages
+context: each feature moves through plan, spec, scrutiny, build, review and
+archive, with every step starting fresh from the spec, so you make the
+decisions and AI builds exactly what you decided.
 
 A Claude Code plugin built on top of
 [OpenSpec](https://github.com/Fission-AI/OpenSpec) (`/opsx` commands).
 
-             ▄▄▄▄▄▄▄▄
-         ▄▄▄▄█▓▓▓▓▓▓█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
-        █▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓█        ▀▄▀▄▀▄▀▄▀▄▀▄▀▄▶
-        █▓▓█▓▓█▓▓▓▓▓▓█▓▓▓▓▓▓█▓▓▓▓▓▓█▓▓▓▓▓▓▓▓▓█
-        ▀▀▀▀█▓▓▓▓█▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
-            █▓▓▓▓█
-            █▓▓▓█
-           ▄█▓▓█
-           ▀▀▀▀▀
+```
+         ▄▄▄▄▄▄▄▄
+     ▄▄▄▄█▓▓▓▓▓▓█▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄▄
+    █▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓▓█        ▀▄▀▄▀▄▀▄▀▄▀▄▀▄▶
+    █▓▓█▓▓█▓▓▓▓▓▓█▓▓▓▓▓▓█▓▓▓▓▓▓█▓▓▓▓▓▓▓▓▓█
+    ▀▀▀▀█▓▓▓▓█▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀
+        █▓▓▓▓█
+        █▓▓▓█
+       ▄█▓▓█
+       ▀▀▀▀▀
+```
 
 `/phaser:aim` to plan a phase, then pick how it gets built:
 
-- `/phaser:stun`: you decide the how. The spec fixes every path, name and
-  signature, and a Sonnet implementer types it exactly.
+- `/phaser:stun`: you decide the how. You and Opus fix every path, name and
+  signature in a spec before any code, and a Sonnet implementer types it
+  exactly.
 - `/phaser:blast`: you decide the outcome. The spec fixes what must be true,
   and an Opus implementer works out the rest and logs its choices.
 
-Or take it step by step.
+With both `stun` and `blast`, development follows your intent to build the current phase. Each phase also informs later ones. A decision you made three months ago will be considered in today's work. Change is intentional. Drift is avoided.
 
 ## Why
 
-Slop is a crisis. Stop it. With the right framework, you and AI can make software a craft again. 
+The one-shot prompt makes cool software demos, but it makes terrible products.
 
-This is a 'human in the loop' framework with lots of automation and lots of human product ownership. The harness does what it's good at and comes to you for what you are good at: human expertise. 
+Good product development requires a careful balance between the speed of automation and human decision. It's not just human-in-the-loop. Phaser puts you at the points in the process where your decision shapes the outcome.
 
 ## Two tracks
 
@@ -50,8 +53,7 @@ the review; they differ in who decides how the code is written.
 
 `/phaser:stun` runs the architected track: propose makes every decision
 up front (paths, names, signatures) and a Sonnet implementer types it
-exactly. Pick it when you want to control the how, or to keep coding
-cheap.
+exactly. Pick it when you want to control the how.
 
 `/phaser:blast` runs the outcome-only track. The spec pins only what must
 be true: behaviour, external contracts, the public entry point each
@@ -93,10 +95,10 @@ judge only the artifacts on disk, with nothing for you to remember to do first.
 |      | `/phaser:blast`     | Opus (latest)                  | Like stun, on the outcome-only track: the spec pins what must be true, an Opus implementer decides how and logs its choices |
 |      | `/phaser:clean`     | Opus (latest)                  | One-time split of a bloated root CLAUDE.md into the doc-routing destinations, after you approve one plan |
 
-`/phaser:stun` dispatches one step — whichever the plan file's status line
+`/phaser:stun` and `/phaser:blast` each dispatch one step — whichever the plan file's status line
 calls for — and that step chains to the next itself, all the way to Complete.
-It stops when archive reports the phase complete, when a review comes back
-`no` or a green gate is red, or when you answer any decision with a request to stop. Run it in
+The run stops when archive reports the phase complete, when a review comes back
+`no` or a green gate is red, or when you answer any decision with a request to stop. Run either in
 accept-edits or auto mode so the apply step doesn't stall on every file write.
 
 Every pin is an alias — `opus` or `sonnet` — which resolves to the newest
@@ -106,7 +108,7 @@ implementer and test writer, review's reviewer, the advisor) run on their pinned
 time, because a subagent is dispatched with its model named, while the
 main-session steps — propose, archive, and every decision walk — run on the
 command's pin when you invoke the command yourself and on your session model
-when `/phaser:stun` drives them.
+when `/phaser:stun` or `/phaser:blast` drives them.
 
 For an extra check from a stronger model, start the session with
 `claude --advisor fable` (or run `/advisor fable`). This is Claude Code's
