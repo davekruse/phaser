@@ -18,9 +18,12 @@ A Claude Code plugin built on top of
            ▄█▓▓█
            ▀▀▀▀▀
 
-`/phaser:aim`
+`/phaser:aim` to plan a phase, then pick how it gets built:
 
-`/phaser:stun`
+- `/phaser:stun`: you decide the how. The spec fixes every path, name and
+  signature, and a Sonnet implementer types it exactly.
+- `/phaser:blast`: you decide the outcome. The spec fixes what must be true,
+  and an Opus implementer works out the rest and logs its choices.
 
 Or take it step by step.
 
@@ -29,6 +32,46 @@ Or take it step by step.
 Slop is a crisis. Stop it. With the right framework, you and AI can make software a craft again. 
 
 This is a 'human in the loop' framework with lots of automation and lots of human product ownership. The harness does what it's good at and comes to you for what you are good at: human expertise. 
+
+## Two tracks
+
+Phaser builds a phase one of two ways. Both write the spec, the tests and
+the review; they differ in who decides how the code is written.
+
+|                      | `/phaser:stun`                          | `/phaser:blast`                              |
+|----------------------|-----------------------------------------|----------------------------------------------|
+| Track                | Architected                             | Outcome-only                                 |
+| The spec pins        | Everything: paths, names, signatures    | What must be true: behaviour, contracts, invariants |
+| Who decides the how  | You and the architect, before any code  | The implementer, as it builds                |
+| Implementer          | Sonnet, types the spec exactly          | Opus, free to choose and to refactor         |
+| Record of the how    | The spec itself                         | `## Implementation decisions` in design.md   |
+| Review judges        | Code against the spec, paths and names included | Outcomes only                        |
+| Pick it when         | You want control of the how             | You care about the result and want the model to solve it |
+
+`/phaser:stun` runs the architected track: propose makes every decision
+up front (paths, names, signatures) and a Sonnet implementer types it
+exactly. Pick it when you want to control the how, or to keep coding
+cheap.
+
+`/phaser:blast` runs the outcome-only track. The spec pins only what must
+be true: behaviour, external contracts, the public entry point each
+scenario is tested through, irreversible data changes, new dependencies,
+security boundaries, invariants, and anything you wrote under the phase's
+"Constraints / early decisions". An Opus implementer decides the rest,
+may refactor what it touches, and logs each significant choice. Apply
+writes those choices into the change's design.md under
+`## Implementation decisions`. It still blocks and asks you before adding
+a dependency, changing data irreversibly, crossing a security boundary or
+changing an external contract the spec does not pin. Tests, the green
+gate, scrutiny and review all run; review judges outcomes, not paths and
+names. With no test command it warns that review is the only check, and
+carries on.
+
+Both drivers take a phase written by `/phaser:plan`. The first one you run
+on a phase sets its track (blast writes `**Track:** blast` under
+`**Defined:**`), and every later step, by hand or driven, follows it. Each
+driver refuses a phase the other has taken past Planned.
+`reference/blast-track.md` holds the blast rules.
 
 ## The workflow
 
@@ -39,16 +82,16 @@ judge only the artifacts on disk, with nothing for you to remember to do first.
 
 | Step | Command            | Model                          | What it does |
 |------|--------------------|--------------------------------|--------------|
-| 1    | `/phaser:plan`      | Opus 5.5                       | Interview -> append Phase N to the plan file |
-|      | `/phaser:aim`       | Opus 5.5                       | Alias of `/phaser:plan` |
-| 2    | `/phaser:propose`   | Opus 5.5                       | `/opsx:propose` with ALL architectural decisions made up front |
-| 3    | `/phaser:scrutinize`| Opus 5.5 (subagent)            | Question the spec from multiple angles, item by item |
-| 4    | `/phaser:apply`     | Opus test-writer + Sonnet subagent (Opus on the blast track) + Opus 5.5 advisor | Tests written cold from the spec, then faithful execution held to them; spec conflicts go to the `spec-advisor` subagent |
-| 5    | `/phaser:review`    | Opus 5.5 (subagent)            | Senior review of the phase's changes, item by item |
+| 1    | `/phaser:plan`      | Opus (latest)                  | Interview -> append Phase N to the plan file |
+|      | `/phaser:aim`       | Opus (latest)                  | Alias of `/phaser:plan` |
+| 2    | `/phaser:propose`   | Opus (latest)                  | `/opsx:propose` with ALL architectural decisions made up front |
+| 3    | `/phaser:scrutinize`| Opus (latest, subagent)         | Question the spec from multiple angles, item by item |
+| 4    | `/phaser:apply`     | Opus test-writer + Sonnet subagent (Opus on the blast track) + Opus advisor | Tests written cold from the spec, then faithful execution held to them; spec conflicts go to the `spec-advisor` subagent |
+| 5    | `/phaser:review`    | Opus (latest, subagent)         | Senior review of the phase's changes, item by item |
 | 6    | `/phaser:archive`   | Sonnet (latest)                | `/opsx:archive` + tick acceptance criteria + write phase log + mark phase Complete |
-|      | `/phaser:stun`      | Opus 5.5                       | Drives a phase Planned -> Complete, pausing only for your decisions |
-|      | `/phaser:blast`     | Opus 5.5                       | Like stun, on the outcome-only track: the spec pins what must be true, an Opus implementer decides how and logs its choices |
-|      | `/phaser:clean`     | Opus 5.5                       | One-time split of a bloated root CLAUDE.md into the doc-routing destinations, after you approve one plan |
+|      | `/phaser:stun`      | Opus (latest)                  | Drives a phase Planned -> Complete, pausing only for your decisions |
+|      | `/phaser:blast`     | Opus (latest)                  | Like stun, on the outcome-only track: the spec pins what must be true, an Opus implementer decides how and logs its choices |
+|      | `/phaser:clean`     | Opus (latest)                  | One-time split of a bloated root CLAUDE.md into the doc-routing destinations, after you approve one plan |
 
 `/phaser:stun` dispatches one step — whichever the plan file's status line
 calls for — and that step chains to the next itself, all the way to Complete.
@@ -86,33 +129,6 @@ review's fixes, or the phase does not advance; if the suite cannot be
 run at all, you choose whether to stop or proceed without it. With no
 test command, the step and the gate are skipped and the Apply notes
 line says so.
-
-## Two tracks
-
-`/phaser:stun` runs the architected track: propose makes every decision
-up front (paths, names, signatures) and a Sonnet implementer types it
-exactly. Pick it when you want to control the how, or to keep coding
-cheap.
-
-`/phaser:blast` runs the outcome-only track. The spec pins only what must
-be true: behaviour, external contracts, the public entry point each
-scenario is tested through, irreversible data changes, new dependencies,
-security boundaries, invariants, and anything you wrote under the phase's
-"Constraints / early decisions". An Opus implementer decides the rest,
-may refactor what it touches, and logs each significant choice. Apply
-writes those choices into the change's design.md under
-`## Implementation decisions`. It still blocks and asks you before adding
-a dependency, changing data irreversibly, crossing a security boundary or
-changing an external contract the spec does not pin. Tests, the green
-gate, scrutiny and review all run; review judges outcomes, not paths and
-names. With no test command it warns that review is the only check, and
-carries on.
-
-Both drivers take a phase written by `/phaser:plan`. The first one you run
-on a phase sets its track (blast writes `**Track:** blast` under
-`**Defined:**`), and every later step, by hand or driven, follows it. Each
-driver refuses a phase the other has taken past Planned.
-`reference/blast-track.md` holds the blast rules.
 
 ## How decisions reach you
 
